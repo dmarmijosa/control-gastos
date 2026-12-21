@@ -1,33 +1,53 @@
 import { useState } from "react";
-import Mensaje from "./Mensaje";
+import MensajePresupuestoInvalido from "./Mensaje";
+import { convertirACentimos } from "../presupuesto.js";
 
-const NuevoPresupuesto = ({ presupuesto, setPresupuesto }) => {
-  const [mensaje, setMensaje] = useState("");
-  const handlePresupuesto = (e) => {
-    e.preventDefault();
-    if (!Number(presupuesto) || Number(presupuesto) < 0) {
-      setMensaje("No es un presupuesto valido");
-    } else {
-      console.log("es un numero");
+const formatoImporte = new Intl.NumberFormat("es-ES", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+const NuevoPresupuesto = () => {
+  const [importeEscrito, setImporteEscrito] = useState("");
+  const [presupuestoEnCentimos, setPresupuestoEnCentimos] = useState(null);
+  const [mostrarError, setMostrarError] = useState(false);
+
+  const guardarPresupuesto = (evento) => {
+    evento.preventDefault();
+    const importeEnCentimos = convertirACentimos(importeEscrito);
+    setMostrarError(importeEnCentimos === null);
+    if (importeEnCentimos !== null) {
+      setPresupuestoEnCentimos(importeEnCentimos);
     }
   };
+
   return (
     <div className="contenedor-presupuesto contenedor sombra">
-      <form onSubmit={handlePresupuesto} className="formulario">
+      <form onSubmit={guardarPresupuesto} className="formulario">
         <div className="campo">
           <label htmlFor="nuevo-presupuesto">Definir presupuesto</label>
           <input
             className="nuevo-presupuesto"
             type="text"
-            name=""
+            inputMode="decimal"
+            name="presupuesto"
             id="nuevo-presupuesto"
             placeholder="Añade tu presupuesto"
-            value={presupuesto}
-            onChange={(e) => setPresupuesto(e.target.value)}
+            value={importeEscrito}
+            aria-invalid={mostrarError}
+            aria-describedby={mostrarError ? "error-presupuesto" : undefined}
+            onChange={(evento) => {
+              setImporteEscrito(evento.target.value);
+              setMostrarError(false);
+            }}
           />
         </div>
-        <input type="submit" value="Añadir" />
-        {mensaje && <Mensaje tipo="error">{mensaje}</Mensaje>}
+        <input type="submit" value="Guardar presupuesto" />
+        {mostrarError && <MensajePresupuestoInvalido />}
+        <p role="status">
+          {presupuestoEnCentimos !== null &&
+            `Presupuesto actual: ${formatoImporte.format(presupuestoEnCentimos / 100)}`}
+        </p>
       </form>
     </div>
   );
